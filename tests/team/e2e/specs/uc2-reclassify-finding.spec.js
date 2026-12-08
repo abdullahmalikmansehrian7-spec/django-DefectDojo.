@@ -77,6 +77,6 @@ test.describe('UC2 Reclassify a finding', () => {
     const after = await dd.readFinding(f.id);
     // Specified (test basis BR1, same limit as the API): reject with a message, keep the old title.
     expect(after.title, 'DEF-01: UI accepted and truncated the title').toBe(f.title);
-    await expect(page.locator('.help-block, .alert-danger')).toContainText(/511|characters/);
+    await expect(page.locator('.help-block, .alert-danger').filter({ hasText: /511|characters/ }).first()).toBeVisible();
   });
 });

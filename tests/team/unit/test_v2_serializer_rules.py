@@ -12,8 +12,19 @@ from rest_framework import serializers
 
 from dojo.finding.api.serializer import FindingCreateSerializer, FindingSerializer
 from team_doubles import make_finding, make_product
+from dojo.models import Endpoint
 
-STAFF = SimpleNamespace(is_superuser=False)
+
+@pytest.fixture(autouse=True)
+def isolate_serializer_authorization_queries():
+    # These unit tests exercise status and severity rules, not endpoint permissions.
+    # Actual authorization is covered separately by browser and API integration tests.
+    with mock.patch('dojo.finding.api.serializer.locations_enabled', return_value=False), \
+            mock.patch('dojo.finding.api.serializer.get_authorized_endpoints', return_value=Endpoint.objects.none()):
+        yield
+
+
+STAFF = SimpleNamespace(is_authenticated=True, is_staff=True, is_superuser=False)
 
 
 @pytest.mark.br5
@@ -41,7 +52,7 @@ def test_update_serializer_blocks_mitigated_edit_for_staff(data, fields):
 def test_update_serializer_allows_mitigated_edit_for_superuser():
     serializer = FindingSerializer(instance=make_finding(active=False),
                                    context={"request": SimpleNamespace(method="PATCH",
-                                                                       user=SimpleNamespace(is_superuser=True))})
+                                                                       user=SimpleNamespace(is_authenticated=True, is_staff=True, is_superuser=True))})
     with override_settings(EDITABLE_MITIGATED_DATA=True), \
             mock.patch.object(FindingSerializer, "process_risk_acceptance"):
         data = serializer.validate({"mitigated": "2026-11-01T00:00:00Z"})

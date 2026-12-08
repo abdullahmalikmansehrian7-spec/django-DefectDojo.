@@ -19,7 +19,7 @@ module.exports = {
         `${BASE}/finding/${targets.finding}`,             // UC5, UC6
       ],
       numberOfRuns: 1,
-      puppeteerScript: path.join(__dirname, 'lh-login.cjs'),
+      puppeteerScript: path.relative(process.cwd(), path.join(__dirname, 'lh-login.cjs')),
       puppeteerLaunchOptions: { args: ['--no-sandbox'] },
       chromePath: process.env.CHROME_PATH,
       settings: {
@@ -30,7 +30,7 @@ module.exports = {
     },
     upload: {
       target: 'filesystem',
-      outputDir: path.join(__dirname, '..', 'reports', 'lighthouse', LABEL),
+      outputDir: path.relative(process.cwd(), path.join(__dirname, '..', 'reports', 'lighthouse', LABEL)),
       reportFilenamePattern: '%%PATHNAME%%-%%DATETIME%%-report.%%EXTENSION%%',
     },
   },

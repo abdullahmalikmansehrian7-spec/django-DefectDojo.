@@ -91,7 +91,7 @@ async function setMarkdown(page, name, text) {
 }
 
 async function expectSuccess(page, text) {
-  await expect(page.locator('.alert-success, .alert.alert-success')).toContainText(text);
+  await expect(page.locator('.alert-success, .alert.alert-success').filter({ hasText: text }).first()).toBeVisible();
 }
 
 async function openFindingMenu(page) {

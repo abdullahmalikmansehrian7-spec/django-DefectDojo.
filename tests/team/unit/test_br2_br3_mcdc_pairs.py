@@ -19,6 +19,17 @@ from rest_framework.exceptions import ValidationError
 from dojo.finding.api.serializer import FindingCreateSerializer, FindingSerializer
 from dojo.finding.services import _validate_status_invariants
 from team_doubles import make_finding, make_product
+from dojo.models import Endpoint
+
+
+@pytest.fixture(autouse=True)
+def isolate_serializer_authorization_queries():
+    # These unit tests exercise status and severity rules, not endpoint permissions.
+    # Actual authorization is covered separately by browser and API integration tests.
+    with mock.patch('dojo.finding.api.serializer.locations_enabled', return_value=False), \
+            mock.patch('dojo.finding.api.serializer.get_authorized_endpoints', return_value=Endpoint.objects.none()):
+        yield
+
 
 BASE = {"A": False, "V": False, "D": False, "F": False, "R": False, "W": False, "S": False}
 
@@ -60,7 +71,7 @@ def run_service(row):
 
 def run_update_serializer(row):
     instance = make_finding(risk_accepted=row["W"], simple_ra=row["S"])
-    request = SimpleNamespace(method="PATCH", user=SimpleNamespace(is_superuser=False))
+    request = SimpleNamespace(method="PATCH", user=SimpleNamespace(is_authenticated=True, is_staff=True, is_superuser=False))
     serializer = FindingSerializer(instance=instance, context={"request": request})
     data = {"active": row["A"], "verified": row["V"], "duplicate": row["D"],
             "false_p": row["F"], "risk_accepted": row["R"]}
@@ -97,7 +108,7 @@ CREATE_PAIRS = [p for p in PAIRS if p[0] != "MCDC-D3-W"]
 
 def run_create_serializer(row):
     test = SimpleNamespace(engagement=SimpleNamespace(product=make_product(simple_ra=row["S"])))
-    request = SimpleNamespace(method="POST", user=SimpleNamespace(is_superuser=False))
+    request = SimpleNamespace(method="POST", user=SimpleNamespace(is_authenticated=True, is_staff=True, is_superuser=False))
     serializer = FindingCreateSerializer(context={"request": request})
     data = {"test": test, "active": row["A"], "verified": row["V"], "duplicate": row["D"],
             "false_p": row["F"], "risk_accepted": row["R"]}
@@ -117,7 +128,7 @@ def test_mcdc_pair_create_serializer(pair_id, flipped, true_inputs, rule):
 
 
 def test_create_serializer_defaults_reporter_to_request_user():
-    request = SimpleNamespace(method="POST", user=SimpleNamespace(is_superuser=False, username="sqe_member"))
+    request = SimpleNamespace(method="POST", user=SimpleNamespace(is_authenticated=True, is_staff=True, is_superuser=False, username="sqe_member"))
     serializer = FindingCreateSerializer(context={"request": request})
     test = SimpleNamespace(engagement=SimpleNamespace(product=make_product()))
     data = serializer.validate({"test": test, "active": True, "verified": False})
@@ -125,7 +136,7 @@ def test_create_serializer_defaults_reporter_to_request_user():
 
 
 def test_create_serializer_keeps_explicit_reporter():
-    request = SimpleNamespace(method="POST", user=SimpleNamespace(is_superuser=False))
+    request = SimpleNamespace(method="POST", user=SimpleNamespace(is_authenticated=True, is_staff=True, is_superuser=False))
     other = SimpleNamespace(username="someone")
     serializer = FindingCreateSerializer(context={"request": request})
     test = SimpleNamespace(engagement=SimpleNamespace(product=make_product()))
@@ -136,7 +147,7 @@ def test_create_serializer_keeps_explicit_reporter():
 def test_update_serializer_put_uses_creation_defaults_not_instance():
     """PUT (non-PATCH): absent flags default to active=True, others False - not to the instance."""
     instance = make_finding(active=False, verified=True, duplicate=False, simple_ra=True)
-    request = SimpleNamespace(method="PUT", user=SimpleNamespace(is_superuser=False))
+    request = SimpleNamespace(method="PUT", user=SimpleNamespace(is_authenticated=True, is_staff=True, is_superuser=False))
     serializer = FindingSerializer(instance=instance, context={"request": request})
     with mock.patch.object(FindingSerializer, "process_risk_acceptance"):
         # duplicate=True with defaulted active=True must hit D1 even though instance.active is False

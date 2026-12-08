@@ -69,7 +69,7 @@ test.describe('UC1 Record a finding', () => {
     await page.setChecked('#id_active', true);
     await page.setChecked('#id_duplicate', true);
     await page.click('input[name="_Finished"]');
-    await expect(page.locator('.alert-danger')).toContainText('Duplicate findings cannot be verified or active');
+    await expect(page.locator('.alert-danger').filter({ hasText: 'Duplicate findings cannot be verified or active' }).first()).toBeVisible();
     expect(await dd.findByTitle(title)).toHaveLength(0);   // nothing persisted
   });
 

@@ -1,10 +1,12 @@
 // @ts-check
 const { defineConfig, devices } = require('@playwright/test');
 
+const REPORT_LABEL = process.env.SQE_REPORT_LABEL || 'functional';
 const BASE_URL = process.env.DD_BASE_URL || 'http://localhost:8080';
 
 module.exports = defineConfig({
   testDir: '.',
+  outputDir: `test-results-${REPORT_LABEL}`,
   testMatch: ['specs/**/*.spec.js', 'usability/**/*.spec.js', 'a11y/**/*.spec.js', 'security/**/*.spec.js'],
   fullyParallel: false,          // tests share one seeded database; keep runs deterministic
   workers: 1,
@@ -13,9 +15,9 @@ module.exports = defineConfig({
   expect: { timeout: 10_000 },
   reporter: [
     ['list'],
-    ['html', { outputFolder: '../reports/playwright-html', open: 'never' }],
-    ['junit', { outputFile: '../reports/playwright-junit.xml' }],
-    ['json', { outputFile: '../reports/playwright-results.json' }],
+    ['html', { outputFolder: `../reports/playwright-${REPORT_LABEL}-html`, open: 'never' }],
+    ['junit', { outputFile: `../reports/playwright-${REPORT_LABEL}-junit.xml` }],
+    ['json', { outputFile: `../reports/playwright-${REPORT_LABEL}-results.json` }],
   ],
   use: {
     baseURL: BASE_URL,

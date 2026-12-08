@@ -18,7 +18,7 @@ test.describe('Security controls', () => {
     const session = cookies.find((c) => c.name === 'sessionid');
     const csrf = cookies.find((c) => c.name === 'csrftoken');
     fs.mkdirSync(OUT, { recursive: true });
-    fs.writeFileSync(path.join(OUT, 'cookies.json'), JSON.stringify({ session, csrf }, null, 2));
+    fs.writeFileSync(path.join(OUT, 'cookies.json'), JSON.stringify({ session: session && { ...session, value: '[redacted]' }, csrf: csrf && { ...csrf, value: '[redacted]' } }, null, 2));
     expect(session, 'session cookie set').toBeTruthy();
     expect(session.httpOnly).toBe(true);                 // not readable by page scripts (XSS impact)
     expect(session.sameSite).toBe('Lax');                // cross-site POSTs do not carry the session

@@ -17,14 +17,17 @@ async function csrf(context) {
 }
 
 function record(row, page) {
-  results.push({ ...row, at: new Date().toISOString() });
+  const entry = { ...row, at: new Date().toISOString() };
+  results.push(entry);
+  fs.writeFileSync(path.join(OUT, `${row.id}.json`), JSON.stringify(entry, null, 2));
   return page.screenshot({ path: path.join(OUT, `${row.id}.png`), fullPage: false });
 }
 
 test.describe('Access matrix (staff vs product member)', () => {
   test.afterAll(() => {
     fs.mkdirSync(OUT, { recursive: true });
-    fs.writeFileSync(path.join(OUT, 'access-checks.json'), JSON.stringify(results, null, 2));
+    const rows = fs.readdirSync(OUT).filter(n => /^AC-\d+\.json$/.test(n)).sort().map(n => JSON.parse(fs.readFileSync(path.join(OUT, n), 'utf8')));
+    fs.writeFileSync(path.join(OUT, 'access-checks.json'), JSON.stringify(rows, null, 2));
   });
   test.beforeAll(() => fs.mkdirSync(OUT, { recursive: true }));
 

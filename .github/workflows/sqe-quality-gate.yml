@@ -94,6 +94,7 @@ jobs:
         working-directory: tests/team/e2e
         env:
           A11Y_LABEL: before
+          SQE_REPORT_LABEL: axe-before
         run: npx playwright test a11y
       - name: Lighthouse baseline
         if: ${{ always() && steps.browser.outcome == 'success' }}
@@ -106,7 +107,36 @@ jobs:
           npx lhci upload --config=../a11y/lighthouserc.cjs
       - name: Passive ZAP assessment of local instance
         if: ${{ always() && steps.browser.outcome == 'success' }}
+        env:
+          SQE_REPORT_LABEL: zap
         run: bash tests/team/security/zap/run_zap_passive.sh
+      - name: Apply supplied close-form accessibility fix to isolated instance
+        id: a11y_fix
+        if: ${{ always() && steps.browser.outcome == 'success' }}
+        run: |
+          docker compose cp tests/team/a11y/fixed-screen/close_finding.after.html uwsgi:/app/dojo/templates/dojo/close_finding.html
+          docker compose restart uwsgi
+          for i in $(seq 1 90); do
+            if curl -fsS http://localhost:8080/login >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Axe accessibility after fix
+        if: ${{ always() && steps.a11y_fix.outcome == 'success' }}
+        working-directory: tests/team/e2e
+        env:
+          A11Y_LABEL: after
+          SQE_REPORT_LABEL: axe-after
+        run: npx playwright test a11y
+      - name: Lighthouse after fix
+        if: ${{ always() && steps.a11y_fix.outcome == 'success' }}
+        working-directory: tests/team/e2e
+        env:
+          LH_LABEL: after
+        run: |
+          node ../a11y/prepare-targets.cjs
+          npx lhci collect --config=../a11y/lighthouserc.cjs
+          npx lhci upload --config=../a11y/lighthouserc.cjs
       - name: Record environment and application startup logs
         if: always()
         run: |
@@ -121,7 +151,7 @@ jobs:
           name: sqe-api-browser
           path: |
             tests/team/reports/
-            tests/team/e2e/test-results/
+            tests/team/e2e/test-results-*/
             !tests/team/setup/.seed.json
   performance-dependencies:
     runs-on: ubuntu-24.04

@@ -14,10 +14,10 @@ echo "[audit] python (pip-audit)"
 # pip-audit exits 1 when it finds vulnerabilities - that is the evidence we want, so the
 # exit code is recorded rather than treated as a script failure.
 set +e
-docker compose exec -T -e PYTHONUSERBASE=/tmp/sqe-audit uwsgi bash -c "pip install --quiet --user pip-audit==2.9.0 && \
-  python -m pip_audit -r requirements.txt --format json --progress-spinner off" > "$OUT/pip-audit.json"
+docker compose exec -T -e HOME=/tmp -e XDG_CACHE_HOME=/tmp/sqe-audit-cache -e PYTHONUSERBASE=/tmp/sqe-audit uwsgi bash -c "pip install --quiet --user pip-audit==2.9.0 && \
+  python -m pip_audit --local --cache-dir /tmp/sqe-audit-cache --format json --progress-spinner off" > "$OUT/pip-audit.json"
 echo "pip-audit exit code: $? (1 = vulnerabilities reported)" | tee "$OUT/pip-audit-exit.txt"
-docker compose exec -T -e PYTHONUSERBASE=/tmp/sqe-audit uwsgi bash -c "python -m pip_audit -r requirements.txt --format markdown --progress-spinner off" \
+docker compose exec -T -e HOME=/tmp -e XDG_CACHE_HOME=/tmp/sqe-audit-cache -e PYTHONUSERBASE=/tmp/sqe-audit uwsgi bash -c "python -m pip_audit --local --cache-dir /tmp/sqe-audit-cache --format markdown --progress-spinner off" \
   > "$OUT/pip-audit.md"
 set -e
 python3 - "$OUT/pip-audit.json" > "$OUT/packages-checked.txt" <<'PY'

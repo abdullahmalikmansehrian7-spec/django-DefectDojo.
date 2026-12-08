@@ -51,7 +51,7 @@ test.describe('UC4 Classify as false positive', () => {
     await page.setChecked('#id_verified', true);
     await page.setChecked('#id_false_p', true);
     await page.click('input[name="_Finished"]');
-    await expect(page.locator('.alert-danger')).toContainText('False positive findings cannot be verified.');
+    await expect(page.locator('.alert-danger').filter({ hasText: 'False positive findings cannot be verified.' }).first()).toBeVisible();
     const after = await dd.readFinding(f.id);
     expect(after.false_p).toBe(false);
     expect(after.active).toBe(true);

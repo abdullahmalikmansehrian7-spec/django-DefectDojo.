@@ -25,7 +25,7 @@ run_k6() {
   if command -v k6 >/dev/null; then
     (cd tests/team/perf/k6 && k6 run -e VUS="$vus" -e LABEL="$label" open_findings_list.js) | tee "$OUT/$label-stdout.txt"
   else
-    docker run --rm --network host -v "$PWD/tests/team:/team" -w /team/perf/k6 grafana/k6:0.57.0 \
+    docker run --rm --user "$(id -u):$(id -g)" --network host -v "$PWD/tests/team:/team" -w /team/perf/k6 grafana/k6:0.57.0 \
       run -e VUS="$vus" -e LABEL="$label" open_findings_list.js | tee "$OUT/$label-stdout.txt"
   fi
   echo "k6 exit code: ${PIPESTATUS[0]} (0 = all targets met, 99 = a target was missed)" | tee -a "$OUT/$label-stdout.txt"
@@ -37,3 +37,6 @@ run_k6 1 vu1-run2
 run_k6 5 vu5-run1
 run_k6 5 vu5-run2
 python3 tests/team/perf/summarize.py "$OUT" | tee "$OUT/RESULTS.md"
+for label in vu1-run1 vu1-run2 vu5-run1 vu5-run2; do
+  test -s "$OUT/$label-summary.json" || { echo "Missing k6 summary: $label" >&2; exit 1; }
+done

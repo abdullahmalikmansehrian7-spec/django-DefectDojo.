@@ -52,7 +52,7 @@ test.describe('UC3 Close a finding', () => {
     await page.goto(`/finding/${f.id}/close`);
     await page.fill('#id_entry', '    ');
     await page.click('input[type="submit"][value="Close Finding"]');
-    await expect(page.locator('.help-block')).toContainText('The reason for closing a finding is required');
+    await expect(page.locator('.help-block').filter({ hasText: 'The reason for closing a finding is required' }).first()).toBeVisible();
     expect((await dd.readFinding(f.id)).active).toBe(true);
   });
 
@@ -61,7 +61,7 @@ test.describe('UC3 Close a finding', () => {
     await page.goto(`/finding/${f.id}/close`);
     await page.fill('#id_entry', 'R'.repeat(2401));     // programmatic fill bypasses maxlength
     await page.click('input[type="submit"][value="Close Finding"]');
-    await expect(page.locator('.help-block')).toContainText('2400');
+    await expect(page.locator('.help-block').filter({ hasText: '2400' }).first()).toBeVisible();
     expect((await dd.readFinding(f.id)).active).toBe(true);
   });
 });

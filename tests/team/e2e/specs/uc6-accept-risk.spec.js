@@ -54,7 +54,7 @@ test.describe('UC6 Accept risk', () => {
     await page.setChecked('#id_active', true);
     await page.setChecked('#id_risk_accepted', true);
     await page.click('input[name="_Finished"]');
-    await expect(page.locator('.alert-danger')).toContainText('Active findings cannot be risk accepted.');
+    await expect(page.locator('.alert-danger').filter({ hasText: 'Active findings cannot be risk accepted.' }).first()).toBeVisible();
     const after = await dd.readFinding(f.id);
     expect(after.risk_accepted).toBe(false);
     expect(after.active).toBe(true);
