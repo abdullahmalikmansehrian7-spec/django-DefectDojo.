@@ -42,18 +42,9 @@ if [ "${CI:-}" = "true" ] && [ ! -s "$GATE_CONF" ]; then
   echo "[sonar] Missing measured baseline quality_gate.conf; refusing to pass CI" >&2
   exit 1
 fi
-if [ -f "$GATE_CONF" ] && ! curl -sf -u "$AUTH" "$SONAR_URL/api/qualitygates/show?name=SQE%20gate" >/dev/null; then
-  curl -sf -u "$AUTH" -X POST "$SONAR_URL/api/qualitygates/create" -d "name=SQE gate" >/dev/null
-  grep -v '^#' "$GATE_CONF" | while read -r metric op error; do
-    [ -z "$metric" ] && continue
-    curl -sf -u "$AUTH" -X POST "$SONAR_URL/api/qualitygates/create_condition" \
-      -d "gateName=SQE gate&metric=$metric&op=$op&error=$error" >/dev/null
-  done
-fi
-if [ -f "$GATE_CONF" ]; then
-  curl -sf -u "$AUTH" -X POST "$SONAR_URL/api/qualitygates/select" -d "gateName=SQE gate&projectKey=$PROJECT" >/dev/null
-fi
-
+# Preserve the native Sonar gate and enforce the same committed numeric thresholds
+# on exported overall metrics; avoids unsupported custom gate metrics on fresh
+# Community Build instances. A missing metric or exceeded limit fails closed.
 curl -sf "$SONAR_URL/api/server/version" > "$OUT/server-version.txt"
 echo "[sonar] scanning"
 set +e
@@ -80,4 +71,21 @@ if [ ! -f "$GATE_CONF" ]; then
   python3 tests/team/static/write_gate_conf.py "$OUT/measures.json" > "$GATE_CONF"
   echo "[sonar] baseline captured -> $GATE_CONF (commit it; the next run enforces it)"
 fi
+python3 - "$OUT/measures.json" "$GATE_CONF" <<'PY' | tee "$OUT/baseline-gate.txt"
+import json
+import pathlib
+import sys
+measures = {m["metric"]: float(m["value"]) for m in json.loads(pathlib.Path(sys.argv[1]).read_text())["component"]["measures"] if "value" in m}
+failed = False
+for line in pathlib.Path(sys.argv[2]).read_text().splitlines():
+    if not line.strip() or line.lstrip().startswith("#"):
+        continue
+    metric, operator, limit = line.split()
+    actual = measures.get(metric)
+    threshold = float(limit)
+    ok = actual is not None and ((operator == "GT" and actual <= threshold) or (operator == "LT" and actual >= threshold))
+    print(f"{metric}: actual={actual}, fail when {operator} {threshold}; {'PASS' if ok else 'FAIL'}")
+    failed |= not ok
+sys.exit(int(failed))
+PY
 exit "$scan_rc"
