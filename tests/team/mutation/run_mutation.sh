@@ -12,6 +12,8 @@ MUTMUT_GATE="${MUTMUT_GATE:-80}"
 CUSTOM_GATE="${CUSTOM_GATE:-90}"
 export PYTHONWARNINGS=default
 
+export PYTHONUSERBASE=/tmp/sqe-python-user
+export PATH="$PYTHONUSERBASE/bin:$PATH"
 python -m pip install --quiet --user pytest==8.4.2 pytest-django==4.11.1 pytest-cov==7.0.0 'coverage[toml]==7.10.7' requests==2.32.5 PyYAML==6.0.3
 # Install mutmut separately to avoid blocking the unit suite on a transitive native build.
 set +e
@@ -20,7 +22,7 @@ install_rc=$?
 set -e
 python -m pip freeze > "$OUT/mutation-tool-versions.txt"
 if [ "$install_rc" -eq 0 ]; then
-export PATH="$HOME/.local/bin:$PATH"
+export PATH="$PYTHONUSERBASE/bin:$PATH"
 echo "[mutation] mutmut run"
 # mutmut exits non-zero when mutants survive; survivors are judged by the score gate below,
 # so the exit code is captured explicitly instead of being ignored.

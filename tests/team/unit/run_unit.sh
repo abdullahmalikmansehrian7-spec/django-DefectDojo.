@@ -6,6 +6,8 @@ set -euo pipefail
 OUT=tests/team/reports
 mkdir -p "$OUT"
 export PYTHONWARNINGS=default            # the image sets "error"; third-party test tooling warns
+export PYTHONUSERBASE=/tmp/sqe-python-user
+export PATH="$PYTHONUSERBASE/bin:$PATH"
 python -m pip install --quiet --user pytest==8.4.2 pytest-django==4.11.1 pytest-cov==7.0.0 'coverage[toml]==7.10.7' requests==2.32.5 PyYAML==6.0.3
 python -m pip freeze > "$OUT/unit-tool-versions.txt"
 set +e
