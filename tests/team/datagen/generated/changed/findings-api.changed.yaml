@@ -1,0 +1,406 @@
+openapi: 3.0.3
+info:
+  title: DefectDojo Findings API - SQE test subset (WF1 Record a finding, WF2 Triage
+    a finding)
+  version: 3.5.400-sqe.1+changed
+  description: Hand-written specification of the endpoints used by the two selected
+    workflows. Constraints were taken from the source at commit e124099062ddb7fc91d2121071cac15875eace69
+    (dojo/finding/models.py validators, dojo/finding/api/serializer.py, DRF field
+    mapping) and cross-checked with the project's generated schema (python manage.py
+    spectacular). `x-rule` names the business rule in docs/sqe/01_scope_and_test_basis.md
+    that the constraint implements; `x-bva-step` is the smallest meaningful change
+    used for "just below / just above" boundary values.
+servers:
+- url: http://localhost:8080
+security:
+- tokenAuth: []
+paths:
+  /api/v2/findings/:
+    get:
+      operationId: findings_list
+      summary: List findings visible to the caller (read-back of the shared record)
+      parameters:
+      - name: test
+        in: query
+        schema:
+          type: integer
+          x-ref: test
+      - name: active
+        in: query
+        schema:
+          type: boolean
+          x-invalid-expected: fallback
+      - name: verified
+        in: query
+        schema:
+          type: boolean
+          x-invalid-expected: fallback
+      - name: false_p
+        in: query
+        schema:
+          type: boolean
+          x-invalid-expected: fallback
+      - name: duplicate
+        in: query
+        schema:
+          type: boolean
+          x-invalid-expected: fallback
+      - name: risk_accepted
+        in: query
+        schema:
+          type: boolean
+          x-invalid-expected: fallback
+      - name: is_mitigated
+        in: query
+        schema:
+          type: boolean
+          x-invalid-expected: fallback
+      - name: severity
+        in: query
+        schema:
+          $ref: '#/components/schemas/Severity'
+          x-invalid-expected: empty
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          x-invalid-expected: fallback
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          x-invalid-expected: fallback
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FindingList'
+        '400':
+          description: Invalid filter value
+        '403':
+          description: Not authenticated (SessionAuthentication is first
+          so DRF answers 403): null
+    post:
+      operationId: findings_create
+      summary: WF1 - record a finding in a test
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FindingCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Finding'
+        '400':
+          description: Validation error or business-rule rejection
+        '403':
+          description: Not authenticated
+          or no add permission on the test: null
+  /api/v2/findings/{id}/:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        x-ref: finding
+    get:
+      operationId: findings_retrieve
+      responses:
+        '200':
+          description: The finding
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Finding'
+        '404':
+          description: Unknown id or not visible to the caller
+    patch:
+      operationId: findings_partial_update
+      summary: WF2 - change finding status flags (verify, false positive, duplicate,
+        risk accept, reopen)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FindingPatch'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Finding'
+        '400':
+          description: Validation error or business-rule rejection
+        '404':
+          description: Unknown id or not visible to the caller
+    delete:
+      operationId: findings_destroy
+      responses:
+        '204':
+          description: Deleted
+        '403':
+          description: Caller is not staff (Delete is staff-only in the OS authorization
+            model)
+        '404':
+          description: Unknown id or not visible
+  /api/v2/findings/{id}/close/:
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        x-ref: finding
+    post:
+      operationId: findings_close_create
+      summary: WF2 - close a finding (mitigated / false positive / out of scope /
+        duplicate)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FindingClose'
+      responses:
+        '200':
+          description: Closed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FindingClose'
+        '400':
+          description: Validation error
+        '404':
+          description: Unknown id or not visible
+components:
+  securitySchemes:
+    tokenAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Token <key>
+  schemas:
+    Severity:
+      type: string
+      enum:
+      - Info
+      - Low
+      - Medium
+      - High
+      - Critical
+      x-rule: BR5
+    FindingCreate:
+      type: object
+      required:
+      - test
+      - title
+      - severity
+      - numerical_severity
+      - description
+      - active
+      - verified
+      - found_by
+      properties:
+        test:
+          type: integer
+          minimum: 1
+          x-ref: test
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+          x-rule: BR1
+        severity:
+          $ref: '#/components/schemas/Severity'
+        numerical_severity:
+          type: string
+          minLength: 1
+          maxLength: 4
+        description:
+          type: string
+          minLength: 1
+        cvssv3_score:
+          type: number
+          minimum: 0.1
+          maximum: 10.0
+          nullable: true
+          x-bva-step: 0.1
+          x-rule: BR1
+        epss_score:
+          type: number
+          minimum: 0.0
+          maximum: 1.0
+          nullable: true
+          x-bva-step: 0.01
+          x-rule: BR1
+        epss_percentile:
+          type: number
+          minimum: 0.0
+          maximum: 1.0
+          nullable: true
+          x-bva-step: 0.01
+          x-rule: BR1
+        cwe:
+          type: integer
+          minimum: -2147483648
+          maximum: 2147483647
+          nullable: true
+        active:
+          type: boolean
+          x-rule: BR2
+        verified:
+          type: boolean
+          x-rule: BR2
+        duplicate:
+          type: boolean
+          x-rule: BR2
+        false_p:
+          type: boolean
+          x-rule: BR2
+        risk_accepted:
+          type: boolean
+          x-rule: BR3
+        found_by:
+          type: array
+          items:
+            type: integer
+            x-ref: test_type
+    FindingPatch:
+      type: object
+      minProperties: 1
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 255
+          x-rule: BR1
+        severity:
+          $ref: '#/components/schemas/Severity'
+        cvssv3_score:
+          type: number
+          minimum: 0.1
+          maximum: 10.0
+          nullable: true
+          x-bva-step: 0.1
+          x-rule: BR1
+        active:
+          type: boolean
+          x-rule: BR2
+        verified:
+          type: boolean
+          x-rule: BR2
+        duplicate:
+          type: boolean
+          x-rule: BR2
+        false_p:
+          type: boolean
+          x-rule: BR2
+        out_of_scope:
+          type: boolean
+        risk_accepted:
+          type: boolean
+          x-rule: BR3
+    FindingClose:
+      type: object
+      properties:
+        is_mitigated:
+          type: boolean
+          default: true
+        mitigated:
+          type: string
+          format: date-time
+        false_p:
+          type: boolean
+        out_of_scope:
+          type: boolean
+        duplicate:
+          type: boolean
+        note:
+          type: string
+    Finding:
+      type: object
+      required:
+      - id
+      - title
+      - severity
+      - numerical_severity
+      - active
+      - verified
+      - false_p
+      - duplicate
+      - out_of_scope
+      - risk_accepted
+      - is_mitigated
+      - test
+      properties:
+        id:
+          type: integer
+        test:
+          type: integer
+        title:
+          type: string
+        severity:
+          $ref: '#/components/schemas/Severity'
+        numerical_severity:
+          type: string
+          enum:
+          - S0
+          - S1
+          - S2
+          - S3
+          - S4
+        cvssv3_score:
+          type: number
+          nullable: true
+        active:
+          type: boolean
+        verified:
+          type: boolean
+        false_p:
+          type: boolean
+        duplicate:
+          type: boolean
+        out_of_scope:
+          type: boolean
+        risk_accepted:
+          type: boolean
+        is_mitigated:
+          type: boolean
+        mitigated:
+          type: string
+          format: date-time
+          nullable: true
+        sla_expiration_date:
+          type: string
+          format: date
+          nullable: true
+    FindingList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Finding'

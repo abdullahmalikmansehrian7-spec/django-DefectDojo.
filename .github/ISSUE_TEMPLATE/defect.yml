@@ -1,0 +1,45 @@
+name: Defect (SQE)
+description: Defect or weakness found by the SQE test suite
+title: "DEF-xx: <short summary>"
+labels: ["status:new"]
+body:
+  - type: dropdown
+    id: severity
+    attributes: {label: Severity, options: [critical, major, minor, trivial]}
+    validations: {required: true}
+  - type: dropdown
+    id: priority
+    attributes: {label: Priority, options: [P1, P2, P3]}
+    validations: {required: true}
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options: [validation, state-rule, atomicity, api-contract, access-control, usability, accessibility, security-config, performance]
+    validations: {required: true}
+  - type: input
+    id: risk
+    attributes: {label: Risk register entry (PRx), placeholder: PR1}
+    validations: {required: true}
+  - type: input
+    id: test
+    attributes: {label: Exposing test (id / file), placeholder: "tests/team/e2e/specs/uc5-reopen-finding.spec.js UC5-EXC1"}
+    validations: {required: true}
+  - type: textarea
+    id: steps
+    attributes: {label: Steps to reproduce (synthetic data), description: "Commit, reset.sh, exact request or UI steps"}
+    validations: {required: true}
+  - type: textarea
+    id: expected
+    attributes: {label: Expected result (cite test basis FR/BR/A)}
+    validations: {required: true}
+  - type: textarea
+    id: actual
+    attributes: {label: Actual result and evidence (report link, screenshot, log)}
+    validations: {required: true}
+  - type: dropdown
+    id: triage
+    attributes: {label: Triage decision, options: [not yet triaged, fix now, fix later, won't fix, not a defect]}
+  - type: textarea
+    id: rca
+    attributes: {label: Root cause / corrective and preventive action (major defects)}

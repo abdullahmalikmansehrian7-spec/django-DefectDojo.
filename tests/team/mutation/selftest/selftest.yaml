@@ -1,0 +1,10 @@
+# Self-test of the custom mutation runner on a toy module (no DefectDojo code involved).
+test_command: python -m pytest -q -p no:cacheprovider tests/team/mutation/selftest
+timeout: 120
+targets:
+  - file: tests/team/mutation/selftest/toy_rules.py
+    operators:
+      BRM1: [check_ticket]
+      BRM2: [check_ticket]
+      BRM3: [close_ticket]
+      BRM4: [priority_code]
