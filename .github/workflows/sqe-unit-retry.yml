@@ -1,0 +1,29 @@
+name: SQE unit and mutation assessment retry
+on:
+  push:
+    branches: [sqe-unit-retry]
+permissions:
+  contents: read
+env:
+  DJANGO_VERSION: sqe-baseline
+  NGINX_VERSION: sqe-baseline
+  MUTMUT_GATE: '80'
+  CUSTOM_GATE: '90'
+jobs:
+  unit-mutation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unit tests, recovery and business-logic coverage gate
+        id: unit
+        run: bash tests/team/run_in_container.sh tests/team/unit/run_unit.sh
+      - name: Mutation tests and score gates
+        if: ${{ always() && !cancelled() }}
+        run: bash tests/team/run_in_container.sh tests/team/mutation/run_mutation.sh
+      - name: Upload actual reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sqe-unit-mutation
+          path: tests/team/reports/

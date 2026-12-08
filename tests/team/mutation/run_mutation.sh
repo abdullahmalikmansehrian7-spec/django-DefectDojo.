@@ -12,15 +12,23 @@ MUTMUT_GATE="${MUTMUT_GATE:-80}"
 CUSTOM_GATE="${CUSTOM_GATE:-90}"
 export PYTHONWARNINGS=default
 
+python -m pip install --quiet --user pytest==8.4.2 pytest-django==4.11.1 pytest-cov==7.0.0 'coverage[toml]==7.10.7' requests==2.32.5 PyYAML==6.0.3
+# Install mutmut separately to avoid blocking the unit suite on a transitive native build.
+set +e
+python -m pip install --user --only-binary=:all: mutmut > "$OUT/mutmut-install.log" 2>&1
+install_rc=$?
+set -e
+python -m pip freeze > "$OUT/mutation-tool-versions.txt"
+if [ "$install_rc" -eq 0 ]; then
+export PATH="$HOME/.local/bin:$PATH"
 echo "[mutation] mutmut run"
 # mutmut exits non-zero when mutants survive; survivors are judged by the score gate below,
 # so the exit code is captured explicitly instead of being ignored.
 set +e
-python -m mutmut run > "$OUT/mutmut-run.log" 2>&1
+mutmut run > "$OUT/mutmut-run.log" 2>&1
 run_rc=$?
 echo "mutmut run exit code: $run_rc" >> "$OUT/mutmut-run.log"
-set -e
-python -m mutmut results --all true > "$OUT/mutmut-results.txt" 2>&1
+mutmut results --all true > "$OUT/mutmut-results.txt" 2>&1
 set +e
 python3 - "$OUT/mutmut-results.txt" "$MUTMUT_GATE" > "$OUT/mutmut-score.txt" <<'PY'
 import re, sys
@@ -37,6 +45,10 @@ PY
 mutmut_rc=$?
 set -e
 cat "$OUT/mutmut-score.txt"
+else
+  mutmut_rc=1
+  echo "mutmut installation failed; see mutmut-install.log" >&2
+fi
 
 echo "[mutation] custom business-rule operators"
 set +e
