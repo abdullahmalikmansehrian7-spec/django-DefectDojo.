@@ -1,5 +1,6 @@
 import base64
 import collections
+import hashlib
 import json
 import logging
 from functools import cached_property
@@ -7,6 +8,7 @@ from functools import cached_property
 import six
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 from drf_spectacular.utils import extend_schema_field
@@ -810,7 +812,32 @@ class FindingCreateSerializer(serializers.ModelSerializer):
         return fields
 
     # Overriding this to push add Push to JIRA functionality
+    @transaction.atomic
     def create(self, validated_data):
+        # SQE A4: within one test, an identical active JSON submission by the
+        # same authenticated requester is a replay while its original is active.
+        # Serialize creation on the parent row to make concurrent retries safe.
+        # The digest is not a credential or an authorization decision.
+        request = self.context.get("request")
+        replay_digest = None
+        if (
+            request is not None
+            and request.content_type == "application/json"
+            and validated_data.get("active")
+        ):
+            parent = Test.objects.select_for_update().get(pk=validated_data["test"].pk)
+            canonical = json.dumps(
+                [request.user.pk, parent.pk, request.data],
+                sort_keys=True, separators=(",", ":"),
+            )
+            replay_digest = hashlib.sha256(canonical.encode()).hexdigest()
+            existing = Finding.objects.filter(
+                test=parent, active=True,
+                finding_meta__name="sqe_api_create_replay_v1",
+                finding_meta__value=replay_digest,
+            ).order_by("pk").first()
+            if existing is not None:
+                return existing
         logger.debug("Creating finding with validated data: %s", validated_data)
         push_to_jira = validated_data.pop("push_to_jira", False)
         notes = validated_data.pop("notes", None)
@@ -856,6 +883,8 @@ class FindingCreateSerializer(serializers.ModelSerializer):
         if parsed_cwes is not None:
             new_finding.unsaved_cwes = cwe_extras
         save_cwes(new_finding)
+        if replay_digest is not None and new_finding.active:
+            DojoMeta.objects.create(finding=new_finding, name="sqe_api_create_replay_v1", value=replay_digest)
 
         if push_to_jira:
             jira_services.push(new_finding)
@@ -879,7 +908,7 @@ class FindingCreateSerializer(serializers.ModelSerializer):
             (field in data) and (data.get(field) is not None)
             for field in ["mitigated", "mitigated_by"]
         )
-        user = getattr(getattr(self.context, "request", None), "user", None)
+        user = getattr(self.context.get("request"), "user", None)
         if attempting_to_set_mitigated and not finding_helper.can_edit_mitigated_data(user):
             errors = {}
             if ("mitigated" in data) and (data.get("mitigated") is not None):

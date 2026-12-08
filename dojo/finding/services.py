@@ -29,7 +29,7 @@ import logging
 from typing import TYPE_CHECKING
 
 from crum import get_current_request
-from django.db import DatabaseError
+from django.db import DatabaseError, transaction
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 from rest_framework import status
@@ -174,6 +174,7 @@ def _resolve_test_types(ids: list[int]) -> list[Test_Type]:
 
 # --- public service API (I6) ------------------------------------------------------------------
 
+@transaction.atomic
 def create_finding(*, test: Test, data: dict, user, push_to_jira: bool = False,
                    vulnerability_ids: list[str] | None = None,
                    cwes: list[int] | None = None) -> Finding:
