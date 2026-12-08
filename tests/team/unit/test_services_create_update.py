@@ -21,8 +21,8 @@ S = "dojo.finding.services."
 
 
 @pytest.fixture
-def collaborators():
-    """Patch every side-effecting collaborator of the service module."""
+def collaborators(db):
+    """Patch side effects; allow the service transaction to use a real test DB."""
     with mock.patch(S + "Finding") as finding_cls, \
             mock.patch(S + "save_cwes") as save_cwes, \
             mock.patch(S + "save_vulnerability_ids") as save_vids, \
