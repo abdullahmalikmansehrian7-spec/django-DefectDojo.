@@ -1,0 +1,71 @@
+# Server-side business logic of WF1 "Record a finding" and WF2 "Triage a finding".
+# The unit-test gate requires 100% statement AND branch coverage of exactly these
+# functions (whole-file coverage of 2,000-line upstream modules would mix in code that
+# belongs to other workflows: importers, JIRA, deduplication, ...).
+#
+#   "*"            -> every function/method defined in the file
+#   "Class.method" -> one method; "func" -> one module-level function
+scope:
+  dojo/finding/services.py:
+    - "*"
+  dojo/finding/models.py:
+    - Finding.get_numerical_severity
+    - Finding.get_number_severity
+    - Finding.get_severity
+    - Finding.status
+    - Finding._age
+    - Finding.age
+    - Finding.sla_age
+    - Finding.get_sla_start_date
+    - Finding.get_sla_configuration
+    - Finding.get_sla_period
+    - Finding.set_sla_expiration_date
+    - Finding._set_sla_expiration_date
+    - Finding.sla_days_remaining
+    - Finding.sla_deadline
+  dojo/finding/helper.py:
+    - can_edit_mitigated_data
+    - normalize_datetime
+    - close_finding
+  dojo/risk_acceptance/helper.py:
+    - simple_risk_accept
+    - risk_unaccept
+    - describe_cause
+    - remove_from_any_risk_acceptance
+    - update_endpoint_statuses
+  dojo/finding/api/serializer.py:
+    - FindingSerializer.validate
+    - FindingSerializer.validate_severity
+    - FindingSerializer.process_risk_acceptance
+    - FindingCreateSerializer.validate
+    - FindingCreateSerializer.validate_severity
+
+# Uncovered code that is accepted, each with the reason defended in
+# docs/sqe/07_whitebox_static_mutation.md section "Justified uncovered code".
+# kind: "branch-false" (the False arc of the condition on that line),
+#       "branch-true", or "line" (a statement).
+justified:
+  - file: dojo/finding/services.py
+    function: _validate_mitigated_editable
+    line_contains: "if errors:"
+    kind: branch-false
+    reason: >-
+      Infeasible. `attempting` is true only when mitigated or mitigated_by is present and
+      non-null, and each such field adds an entry to `errors`, so `errors` is never empty here.
+  - file: dojo/finding/api/serializer.py
+    function: FindingSerializer.validate
+    line_contains: "if errors:"
+    kind: branch-false
+    reason: Infeasible for the same reason as services._validate_mitigated_editable.
+  - file: dojo/finding/api/serializer.py
+    function: FindingCreateSerializer.validate
+    line_contains: "if errors:"
+    kind: branch-false
+    reason: Infeasible for the same reason as services._validate_mitigated_editable.
+  - file: dojo/finding/models.py
+    function: Finding.status
+    line_contains: "if not len(status):"
+    kind: branch-true
+    reason: >-
+      Infeasible. The preceding if/else always appends "Active" or "Inactive", so the
+      list can never be empty and "Initial" is dead code (reported as a code smell).

@@ -1,0 +1,25 @@
+# "Change two constraints, regenerate and show the effect."
+# Scenario (simulated business decision, NOT implemented in DefectDojo):
+#   C1  Finding titles are limited to 255 characters (was 511) so they fit the
+#       ticketing system's summary field.
+#   C2  A CVSS v3 score of 0.0 is no longer accepted - a finding with no impact must
+#       be recorded as severity Info without a score (minimum becomes 0.1).
+# Paths are dot-separated keys into the OpenAPI document; `from` is checked before the
+# change is applied so the demo fails loudly if the spec has drifted.
+changes:
+  - id: C1
+    path: components.schemas.FindingCreate.properties.title.maxLength
+    from: 511
+    to: 255
+  - id: C1b
+    path: components.schemas.FindingPatch.properties.title.maxLength
+    from: 511
+    to: 255
+  - id: C2
+    path: components.schemas.FindingCreate.properties.cvssv3_score.minimum
+    from: 0.0
+    to: 0.1
+  - id: C2b
+    path: components.schemas.FindingPatch.properties.cvssv3_score.minimum
+    from: 0.0
+    to: 0.1

@@ -1,0 +1,22 @@
+# Custom business-rule mutation run (see custom_operators.py). Executed inside the
+# django-unittests container from the repository root.
+test_command: >-
+  python -m pytest -x -q -c tests/team/pytest.ini --rootdir . -p no:cacheprovider tests/team/unit
+timeout: 900
+fail_under: 90
+targets:
+  - file: dojo/finding/services.py
+    operators:
+      BRM1: [_validate_status_invariants, _process_risk_acceptance, _validate_mitigated_editable, _validate_severity]
+      BRM2: [_validate_status_invariants]
+  - file: dojo/risk_acceptance/helper.py
+    operators:
+      BRM1: [simple_risk_accept, risk_unaccept]
+      BRM3: [simple_risk_accept, risk_unaccept, update_endpoint_statuses]
+  - file: dojo/finding/helper.py
+    operators:
+      BRM1: [can_edit_mitigated_data]
+      BRM3: [close_finding]
+  - file: dojo/finding/models.py
+    operators:
+      BRM4: [Finding.get_numerical_severity, Finding.get_number_severity]
