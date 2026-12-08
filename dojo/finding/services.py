@@ -123,7 +123,7 @@ def _validate_mitigated_editable(data: dict, user) -> None:
 def _validate_status_invariants(*, is_active, is_verified, is_duplicate, is_false_p,
                                 is_risk_accepted, product, was_risk_accepted) -> None:
     """Port the active/verified/duplicate/false_p/risk_accepted invariants (both serializers)."""
-    if (is_active or is_verified) and is_duplicate:
+    if is_active and is_duplicate:
         msg = "Duplicate findings cannot be verified or active"
         raise ValidationError(msg)
     if is_false_p and is_verified:

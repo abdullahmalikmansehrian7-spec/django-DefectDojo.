@@ -1,0 +1,25 @@
+name: SQE isolated white-box
+on:
+  pull_request:
+    branches: [sqe-main]
+  push:
+    branches: [sqe-whitebox]
+permissions:
+  contents: read
+jobs:
+  isolated-mcc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run exhaustive status rule checks
+        run: python tests/team/isolated/test_status_invariants.py
+      - name: Preserve actual results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: isolated-mcc-results
+          path: tests/team/reports/isolated-mcc.csv
+          if-no-files-found: error
