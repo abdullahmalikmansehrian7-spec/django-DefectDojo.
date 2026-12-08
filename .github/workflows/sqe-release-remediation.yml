@@ -1,7 +1,7 @@
 name: SQE release remediation verification
 on:
   push:
-    branches: [sqe-release-remediation]
+    branches: [sqe-release-remediation, sqe-x1-x2-x3]
 permissions:
   contents: read
 env:
