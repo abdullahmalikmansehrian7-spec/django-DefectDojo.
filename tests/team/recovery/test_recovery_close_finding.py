@@ -15,6 +15,9 @@ A second scenario injects a database failure into WF1 (create) after the finding
 saved but before its child rows are, and checks that a retry does not leave two findings.
 
 Runs with a real PostgreSQL test database (pytest-django) inside the django-unittests container.
+An outer per-test rollback isolates fixtures; nested savepoints still exercise the
+actual atomic rollback on failure. This avoids upstream unmanaged-table TRUNCATE
+failures during transactional-test teardown. External commit durability is not tested.
 """
 from __future__ import annotations
 
@@ -55,7 +58,7 @@ def close(finding, user):
     )
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_close_survives_dependency_outage_and_retry_leaves_no_duplicates(world):
     user, fid = world["user"], world["finding"].pk
 
@@ -86,7 +89,7 @@ def test_close_survives_dependency_outage_and_retry_leaves_no_duplicates(world):
     assert Finding.objects.filter(test=world["test"]).count() == 1
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_create_db_failure_then_retry_leaves_exactly_one_finding(world):
     user, test = world["user"], world["test"]
     data = {"title": "Recovery create", "severity": "Low", "description": "d", "active": True, "verified": False}
