@@ -1,0 +1,3 @@
+# Release-criteria remediation
+
+This branch retains the original test targets. The five source corrections address observed failures, not changes to expected results. Verify access decisions with real browser requests; verify close rollback and duplicate-note avoidance with database read-back; verify malformed and missing parent references with generated API cases. The targeted workflow is additive and does not substitute for the complete release gate. Product semantics for active false positives and repeated creation still require review and a verified implementation; no finding or release criterion is closed merely by this commit. AI-assisted corrections disclosed.
