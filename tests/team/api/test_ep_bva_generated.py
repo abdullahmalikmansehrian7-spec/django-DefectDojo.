@@ -82,8 +82,17 @@ def test_patch_ep_bva(case, staff, seed, make_finding):
         pytest.skip("PATCH with an absent optional field is the no-change request - covered by test_repeat_requests")
     finding = make_finding()
     mapping = placeholders(seed, "ra_on", finding["id"])
-    body = with_case({}, case, mapping)
     before = read_finding(staff, finding["id"])
+    if case["location"] == "path":
+        target = substitute(case["value"], mapping)
+        resp = staff.patch(f"/api/v2/findings/{target}/", {})
+        assert resp.status_code == (200 if case["expected"] == "valid" else 404), resp.text[:300]
+        after = read_finding(staff, finding["id"])
+        assert {k: after[k] for k in before if k not in ("updated", "last_status_update")} == {
+            k: before[k] for k in before if k not in ("updated", "last_status_update")
+        }, "path-only PATCH changed the finding"
+        return
+    body = with_case({}, case, mapping)
 
     resp = staff.patch(f"/api/v2/findings/{finding['id']}/", body)
 
