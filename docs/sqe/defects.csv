@@ -1,0 +1,13 @@
+id,category,confirmed
+DEF-01,validation,no
+DEF-02,usability,no
+DEF-03,api-contract,no
+DEF-04,state-rule,no
+DEF-05,atomicity,no
+DEF-06,atomicity,no
+API-W1,atomicity,no
+API-W2,api-contract,no
+API-W3,performance,no
+API-W4,validation,no
+API-W5,api-contract,no
+API-W6,security-config,no

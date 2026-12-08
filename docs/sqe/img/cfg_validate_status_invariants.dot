@@ -1,0 +1,32 @@
+digraph CFG {
+  rankdir=TB; node [fontname="Helvetica", fontsize=11]; edge [fontname="Helvetica", fontsize=10];
+  label="CFG of dojo/finding/services.py::_validate_status_invariants (lines 123-137)\nconditions expanded for short-circuit evaluation: 10 predicate nodes, 16 nodes, 25 edges, V(G) = 25 - 16 + 2 = 11";
+  labelloc=t;
+  n1 [shape=diamond, label="1: is_active?\n(L126)"];
+  n2 [shape=diamond, label="2: is_verified?\n(L126)"];
+  n3 [shape=diamond, label="3: is_duplicate?\n(L126)"];
+  r1 [shape=box, style=filled, fillcolor="#f8d7da", label="R1: raise D1\n(L127-128)"];
+  n4 [shape=diamond, label="4: is_false_p?\n(L129)"];
+  n5 [shape=diamond, label="5: is_verified?\n(L129)"];
+  r2 [shape=box, style=filled, fillcolor="#f8d7da", label="R2: raise D2\n(L130-131)"];
+  n6 [shape=diamond, label="6: is_risk_accepted?\n(L132)"];
+  n7 [shape=diamond, label="7: not was_risk_accepted?\n(L132)"];
+  n8 [shape=diamond, label="8: not product.enable_simple_ra?\n(L132)"];
+  r3 [shape=box, style=filled, fillcolor="#f8d7da", label="R3: raise D3\n(L133-134)"];
+  n9 [shape=diamond, label="9: is_active?\n(L135)"];
+  n10 [shape=diamond, label="10: is_risk_accepted?\n(L135)"];
+  r4 [shape=box, style=filled, fillcolor="#f8d7da", label="R4: raise D4\n(L136-137)"];
+  ok [shape=box, style=filled, fillcolor="#d4edda", label="return None"];
+  exit [shape=doublecircle, label="exit"];
+  n1 -> n3 [label="T"]; n1 -> n2 [label="F"];
+  n2 -> n3 [label="T"]; n2 -> n4 [label="F"];
+  n3 -> r1 [label="T"]; n3 -> n4 [label="F"];
+  n4 -> n5 [label="T"]; n4 -> n6 [label="F"];
+  n5 -> r2 [label="T"]; n5 -> n6 [label="F"];
+  n6 -> n7 [label="T"]; n6 -> n9 [label="F"];
+  n7 -> n8 [label="T"]; n7 -> n9 [label="F"];
+  n8 -> r3 [label="T"]; n8 -> n9 [label="F"];
+  n9 -> n10 [label="T"]; n9 -> ok [label="F"];
+  n10 -> r4 [label="T"]; n10 -> ok [label="F"];
+  r1 -> exit; r2 -> exit; r3 -> exit; r4 -> exit; ok -> exit;
+}

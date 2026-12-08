@@ -1,0 +1,13 @@
+DEFECTDOJO SQE — execution package (not the final submission)
+
+This package adds RUN_SQE.sh to the reviewed overlay. No Antigravity or AI screenshots are used.
+On a Linux/WSL machine with working Docker Compose, Git, Python 3, Node 22, npm and internet:
+  1. Extract this ZIP into a separate folder (do not extract over an existing repository).
+  2. Open a WSL terminal in that folder and run: bash RUN_SQE.sh
+The default checkout is ~/sqe-defectdojo-work. The launcher verifies the specified baseline before copying the overlay, refuses conflicting files rather than overwriting upstream code, and records outcomes in ~/sqe-private-evidence-<timestamp>.
+
+The launcher is syntax checked and its missing-Docker preflight was exercised. It has not been run end-to-end because the current environment cannot clone GitHub or start Docker. The private evidence directory may contain test credentials and tokens. Do not publish it or upload it unreviewed. The browser capture option uses actual Playwright screenshots from the running local application. No screenshot evidence exists until that run happens.
+
+The runner does not create GitHub accounts, fabricate member commits or make remote changes. It does not apply the accessibility patch before reviewing actual findings, or claim that failed tests pass. After the baseline runs, use the genuine reports to confirm defects, apply and test fixes, run the after-accessibility comparison, analyze survivors, and complete the report. GitHub fork/registration, required status checks, actual PRs and team ownership require authenticated access and genuine member participation. See SQE_SUBMISSION_GUIDE.md.
+
+The reviewed PDF/DOCX still require these actual results and group details before submission. A ZIP of this overlay is not the required full repository ZIP including .git.
