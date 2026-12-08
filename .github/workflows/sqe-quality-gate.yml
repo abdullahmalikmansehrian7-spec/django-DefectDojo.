@@ -19,7 +19,7 @@ env:
   CUSTOM_GATE: '90'
 jobs:
   unit-mutation:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
@@ -36,7 +36,7 @@ jobs:
           name: sqe-unit-mutation
           path: tests/team/reports/
   sonar:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -55,7 +55,7 @@ jobs:
       - name: Require a reviewed measured baseline before a release gate can pass
         run: git ls-files --error-unmatch tests/team/static/quality_gate.conf
   api-browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -124,7 +124,7 @@ jobs:
             tests/team/e2e/test-results/
             !tests/team/setup/.seed.json
   performance-dependencies:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
@@ -149,7 +149,7 @@ jobs:
           name: sqe-performance-security
           path: tests/team/reports/
   release-gate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [unit-mutation, sonar, api-browser, performance-dependencies]
     if: always()
     steps:
