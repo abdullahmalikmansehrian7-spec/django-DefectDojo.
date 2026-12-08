@@ -1368,6 +1368,10 @@ def defect_finding_review(request, fid):
 @require_POST
 def reopen_finding(request, fid):
     finding = get_object_or_404(Finding, id=fid)
+    # Explicitly reopening a duplicate restores it as an independent finding.
+    if finding.duplicate:
+        finding.duplicate = False
+        finding.duplicate_finding = None
     finding.active = True
     finding.mitigated = None
     finding.mitigated_by = request.user

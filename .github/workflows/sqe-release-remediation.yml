@@ -1,0 +1,67 @@
+name: SQE release remediation verification
+on:
+  push:
+    branches: [sqe-release-remediation]
+permissions:
+  contents: read
+env:
+  DD_PORT: '8080'
+  DD_BASE_URL: http://localhost:8080
+  DJANGO_VERSION: sqe-baseline
+  NGINX_VERSION: sqe-baseline
+jobs:
+  targeted-application:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install -r tests/team/requirements-team.txt
+      - name: Build and seed exact corrected source
+        id: app
+        run: bash tests/team/setup/start.sh
+      - name: API regression and integration
+        if: ${{ always() && steps.app.outcome == 'success' }}
+        run: python -m pytest -c tests/team/api/pytest.ini --rootdir . tests/team/api --junitxml=tests/team/reports/remediation-api.xml
+      - name: Prepare browser
+        id: browser
+        if: ${{ always() && steps.app.outcome == 'success' }}
+        run: |
+          bash tests/team/setup/reset.sh
+          cd tests/team/e2e
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Verify access matrix and lifecycle regressions
+        if: ${{ always() && steps.browser.outcome == 'success' }}
+        working-directory: tests/team/e2e
+        env:
+          SQE_CAPTURE_SCREENSHOTS: '1'
+          SQE_REPORT_LABEL: remediation
+        run: npx playwright test security/access-matrix.spec.js security/controls.spec.js specs/uc5-reopen-finding.spec.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-remediation-application-evidence
+          path: |
+            tests/team/reports/
+            tests/team/e2e/test-results-remediation/
+            !tests/team/setup/.seed.json
+  targeted-recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run recovery tests with genuine database and unit coverage
+        run: bash tests/team/run_in_container.sh tests/team/unit/run_unit.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-remediation-recovery-evidence
+          path: tests/team/reports/
