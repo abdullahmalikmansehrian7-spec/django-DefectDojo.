@@ -91,8 +91,26 @@ def test_repeated_create_does_not_create_duplicate_active_findings(staff, seed):
             "description": "retry after network timeout", "active": True, "verified": False,
             "found_by": [seed["test_type_id"]]}
     before = count_findings(staff, test_id, active="true")
-    assert staff.post("/api/v2/findings/", body).status_code == 201
-    staff.post("/api/v2/findings/", body)          # client retry of the same request
+    first = staff.post("/api/v2/findings/", body)
+    assert first.status_code == 201
+    retry = staff.post("/api/v2/findings/", body)
+    assert retry.status_code in (200, 201)
+    assert retry.json()["id"] == first.json()["id"]
+
     # specified (test basis A4): a retried create must not leave two ACTIVE findings
     assert count_findings(staff, test_id, active="true") == before + 1, \
         "identical POST created a second active finding (no idempotency / dedup)"
+
+
+@pytest.mark.repeat
+def test_distinct_create_payload_is_not_replayed(staff, seed):
+    test_id = seed["products"]["ra_on"]["test"]
+    body = {"test": test_id, "title": unique_title("DISTINCT"), "severity": "Low",
+            "description": "first description", "active": True, "verified": False,
+            "found_by": [seed["test_type_id"]]}
+    before = count_findings(staff, test_id, active="true")
+    first = staff.post("/api/v2/findings/", body)
+    second = staff.post("/api/v2/findings/", {**body, "description": "different description"})
+    assert first.status_code == second.status_code == 201
+    assert first.json()["id"] != second.json()["id"]
+    assert count_findings(staff, test_id, active="true") == before + 2
