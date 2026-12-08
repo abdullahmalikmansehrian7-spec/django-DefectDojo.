@@ -1,0 +1,150 @@
+{
+  "score": 69.23076923076923,
+  "killed": 9,
+  "total": 13,
+  "mutants": [
+    {
+      "id": "selftest.toy_rules-BRM1-001",
+      "file": "tests/team/mutation/selftest/toy_rules.py",
+      "operator": "BRM1-ConditionDrop",
+      "function": "check_ticket",
+      "line": 9,
+      "description": "drop operand `open_ or approved` from `(open_ or approved) and blocked`",
+      "status": "survived",
+      "seconds": 0.2,
+      "diff": "@@ -7 +7 @@\n-    if (open_ or approved) and blocked:\n+    if blocked:\n"
+    },
+    {
+      "id": "selftest.toy_rules-BRM1-002",
+      "file": "tests/team/mutation/selftest/toy_rules.py",
+      "operator": "BRM1-ConditionDrop",
+      "function": "check_ticket",
+      "line": 9,
+      "description": "drop operand `blocked` from `(open_ or approved) and blocked`",
+      "status": "killed",
+      "seconds": 0.3,
+      "diff": "@@ -7 +7 @@\n-    if (open_ or approved) and blocked:\n+    if open_ or approved:\n"
+    },
+    {
+      "id": "selftest.toy_rules-BRM1-003",
+      "file": "tests/team/mutation/selftest/toy_rules.py",
+      "operator": "BRM1-ConditionDrop",
+      "function": "check_ticket",
+      "line": 9,
+      "description": "drop operand `open_` from `open_ or approved`",
+      "status": "killed",
+      "seconds": 0.3,
+      "diff": "@@ -7 +7 @@\n-    if (open_ or approved) and blocked:\n+    if approved and blocked:\n"
+    },
+    {
+      "id": "selftest.toy_rules-BRM1-004",
+      "file": "tests/team/mutation/selftest/toy_rules.py",
+      "operator": "BRM1-ConditionDrop",
+      "function": "check_ticket",
+      "line": 9,
+      "description": "drop operand `approved` from `open_ or approved`",
+      "status": "killed",
+      "seconds": 0.3,
+      "diff": "@@ -7 +7 @@\n-    if (open_ or approved) and blocked:\n+    if open_ and blocked:\n"
+    },
+    {
+      "id": "selftest.toy_rules-BRM1-005",
+      "file": "tests/team/mutation/selftest/toy_rules.py",
+      "operator": "BRM1-ConditionDrop",
+      "function": "check_ticket",
+      "line": 11,
+      "description": "drop operand `waived` from `waived and (not approved)`",
+      "status": "killed",
+      "seconds": 0.3,
+      "diff": "@@ -9 +9 @@\n-    if waived and (not approved):\n+    if not approved:\n"
+    },
+    {
+      "id": "selftest.toy_rules-BRM1-006",
+      "file": "tests/team/mutation/selftest/toy_rules.py",
+      "operator": "BRM1-ConditionDrop",
+      "function": "check_ticket",
+      "line": 11,
+      "description": "drop operand `not approved` from `waived and (not approved)`",
+      "status": "killed",
+      "seconds": 0.3,
+      "diff": "@@ -9 +9 @@\n-    if waived and (not approved):\n+    if waived:\n"
+    },
+    {
+      "id": "selftest.toy_rules-BRM1-007",
+      "file": "tests/team/mutation/selftest/toy_rules.py",
+      "operator": "BRM1-ConditionDrop",
+      "function": "check_ticket",
+      "line": 11,
+      "description": "drop `not` in `not approved`",
+      "status": "killed",
+      "seconds": 0.3,
+      "diff": "@@ -9 +9 @@\n-    if waived and (not approved):\n+    if waived and approved:\n"
+    },
+    {
+      "id": "selftest.toy_rules-BRM2-008",
+      "file": "tests/team/mutation/selftest/toy_rules.py",
+      "operator": "BRM2-RuleOrderSwap",
+      "function": "check_ticket",
+      "line": 9,
+      "description": "swap guard `if (open_ or approved) and blocked` with `if waived and (not approved)`",
+      "status": "survived",
+      "seconds": 0.3,
+      "diff": "@@ -6,0 +7,2 @@\n+    if waived and (not approved):\n+        raise Rejected('only approved tickets can be waived')\n@@ -9,2 +10,0 @@\n-    if waived and (not approved):\n-        raise Rejected('only approved tickets can be waived')\n"
+    },
+    {
+      "id": "selftest.toy_rules-BRM3-009",
+      "file": "tests/team/mutation/selftest/toy_rules.py",
+      "operator": "BRM3-StatusFlagFlip",
+      "function": "close_ticket",
+      "line": 16,
+      "description": "`ticket.active = False` -> `ticket.active = True`",
+      "status": "killed",
+      "seconds": 0.3,
+      "diff": "@@ -13 +13 @@\n-    ticket.active = False\n+    ticket.active = True\n"
+    },
+    {
+      "id": "selftest.toy_rules-BRM3-010",
+      "file": "tests/team/mutation/selftest/toy_rules.py",
+      "operator": "BRM3-StatusFlagFlip",
+      "function": "close_ticket",
+      "line": 17,
+      "description": "`ticket.is_mitigated = True` -> `ticket.is_mitigated = False`",
+      "status": "survived",
+      "seconds": 0.2,
+      "diff": "@@ -14 +14 @@\n-    ticket.is_mitigated = True\n+    ticket.is_mitigated = False\n"
+    },
+    {
+      "id": "selftest.toy_rules-BRM4-011",
+      "file": "tests/team/mutation/selftest/toy_rules.py",
+      "operator": "BRM4-SeverityMapShift",
+      "function": "priority_code",
+      "line": 22,
+      "description": "return 'S0' -> return 'S1'",
+      "status": "killed",
+      "seconds": 0.3,
+      "diff": "@@ -18 +18 @@\n-        return 'S0'\n+        return 'S1'\n"
+    },
+    {
+      "id": "selftest.toy_rules-BRM4-012",
+      "file": "tests/team/mutation/selftest/toy_rules.py",
+      "operator": "BRM4-SeverityMapShift",
+      "function": "priority_code",
+      "line": 24,
+      "description": "return 'S1' -> return 'S2'",
+      "status": "survived",
+      "seconds": 0.3,
+      "diff": "@@ -20 +20 @@\n-        return 'S1'\n+        return 'S2'\n"
+    },
+    {
+      "id": "selftest.toy_rules-BRM4-013",
+      "file": "tests/team/mutation/selftest/toy_rules.py",
+      "operator": "BRM4-SeverityMapShift",
+      "function": "priority_code",
+      "line": 25,
+      "description": "return 'S5' -> return 'S4'",
+      "status": "killed",
+      "seconds": 0.3,
+      "diff": "@@ -21 +21 @@\n-    return 'S5'\n+    return 'S4'\n"
+    }
+  ]
+}

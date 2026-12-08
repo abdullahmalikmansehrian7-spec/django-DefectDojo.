@@ -1,0 +1,10 @@
+setup/.seed.json
+a11y/targets.json
+e2e/node_modules/
+e2e/test-results/
+__pycache__/
+*.sqe-orig
+mutants/
+# keep reports that are evidence; ignore bulky regenerated ones
+reports/coverage-html/
+reports/playwright-html/data/
