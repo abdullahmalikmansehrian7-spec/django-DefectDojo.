@@ -69,7 +69,6 @@ def test_disallowed_editor_gets_field_errors(data, fields):
 
 
 @pytest.mark.known_defect
-@pytest.mark.xfail(strict=True, reason="DEF-03 open: remove this marker in the fix PR (fails before the fix, passes after)")
 def test_def03_create_serializer_lets_allowed_superuser_set_mitigated():
     """
     DEF-03 (see docs/sqe/12_defects_and_rca.md). Specified behaviour: with

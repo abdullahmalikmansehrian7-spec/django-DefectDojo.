@@ -908,7 +908,7 @@ class FindingCreateSerializer(serializers.ModelSerializer):
             (field in data) and (data.get(field) is not None)
             for field in ["mitigated", "mitigated_by"]
         )
-        user = getattr(getattr(self.context, "request", None), "user", None)
+        user = getattr(self.context.get("request"), "user", None)
         if attempting_to_set_mitigated and not finding_helper.can_edit_mitigated_data(user):
             errors = {}
             if ("mitigated" in data) and (data.get("mitigated") is not None):
