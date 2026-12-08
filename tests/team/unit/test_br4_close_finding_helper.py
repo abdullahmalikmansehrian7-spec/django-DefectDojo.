@@ -17,7 +17,9 @@ USER = SimpleNamespace(id=7, pk=7, username="sqe_staff")
 
 
 @pytest.fixture
-def deps():
+def deps(db):
+    # The production close operation opens a real atomic transaction.
+    # Its external collaborators remain isolated by mocks.
     with mock.patch(F + "_create_note_if_provided", return_value="NOTE") as note, \
             mock.patch(F + "ra_helper") as ra, \
             mock.patch(F + "locations_enabled", return_value=False) as locs, \

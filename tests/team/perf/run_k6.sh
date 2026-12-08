@@ -40,3 +40,15 @@ python3 tests/team/perf/summarize.py "$OUT" | tee "$OUT/RESULTS.md"
 for label in vu1-run1 vu1-run2 vu5-run1 vu5-run2; do
   test -s "$OUT/$label-summary.json" || { echo "Missing k6 summary: $label" >&2; exit 1; }
 done
+
+# Evaluate actual raw measurements, not merely the presence of output files.
+python3 - "$OUT" <<'PY'
+import json
+import pathlib
+import sys
+p = pathlib.Path(sys.argv[1])
+for label, limit in (("vu1-run1",500),("vu1-run2",500),("vu5-run1",1000),("vu5-run2",1000)):
+    r = json.loads((p / (label + "-summary.json")).read_text())
+    assert r["requests"] > 0 and r["p95_ms"] <= limit
+    assert r["unexpected_failure_pct"] < 1 and r["thresholds_passed"]
+PY

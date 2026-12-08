@@ -1,10 +1,13 @@
 import base64
+import hashlib
+import json
 import logging
+from datetime import timedelta
 
 import django_tagulous as tagulous
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.db import DatabaseError, IntegrityError
+from django.db import DatabaseError, IntegrityError, transaction
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
@@ -73,6 +76,7 @@ from dojo.models import (
     Finding_Template,
     NoteHistory,
     Notes,
+    Test,
 )
 from dojo.notes.helper import notes_prefetch
 from dojo.risk_acceptance import api as ra_api
@@ -188,6 +192,36 @@ class FindingViewSet(
         IsAuthenticated,
         permissions.UserHasFindingPermission,
     )
+
+    @transaction.atomic
+    def create(self, request, *args, **kwargs):
+        """Reject identical active JSON submissions by the same caller within five minutes.
+
+        Scope A4 to retry prevention, not content deduplication of scans. Serialize
+        creation within the parent test so concurrent retries cannot both create.
+        """
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        digest = None
+        if request.content_type == "application/json" and serializer.validated_data.get("active"):
+            test_id = serializer.validated_data["test"].pk
+            Test.objects.select_for_update().get(pk=test_id)
+            payload = json.dumps(
+                {"actor": request.user.pk, "payload": request.data},
+                sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+            )
+            digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
+            if Finding.objects.filter(
+                test_id=test_id, active=True, api_create_digest=digest,
+                created__gte=timezone.now() - timedelta(minutes=5),
+            ).exists():
+                return Response(
+                    {"detail": "An identical active finding was recently submitted. Check the existing finding before retrying."},
+                    status=status.HTTP_409_CONFLICT,
+                )
+        serializer.save(api_create_digest=digest)
+        headers = self.get_success_headers(serializer.data)
+        return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
 
     # Overriding mixins.UpdateModeMixin perform_update() method to grab push_to_jira
     # data and add that as a parameter to .save()

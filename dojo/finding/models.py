@@ -103,6 +103,9 @@ class Finding(BaseModel):
         "cvssv4",
     ]
 
+    # Internal digest for exact JSON create retries; never accepts client-supplied values.
+    api_create_digest = models.CharField(max_length=64, null=True, blank=True, editable=False, db_index=True)
+
     title = models.CharField(max_length=511,
                              verbose_name=_("Title"),
                              help_text=_("A short description of the flaw."))

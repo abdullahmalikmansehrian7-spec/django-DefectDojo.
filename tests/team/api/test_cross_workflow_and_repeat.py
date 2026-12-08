@@ -92,7 +92,8 @@ def test_repeated_create_does_not_create_duplicate_active_findings(staff, seed):
             "found_by": [seed["test_type_id"]]}
     before = count_findings(staff, test_id, active="true")
     assert staff.post("/api/v2/findings/", body).status_code == 201
-    staff.post("/api/v2/findings/", body)          # client retry of the same request
+    retry = staff.post("/api/v2/findings/", body)  # client retry of the same request
+    assert retry.status_code == 409, retry.text[:300]
     # specified (test basis A4): a retried create must not leave two ACTIVE findings
     assert count_findings(staff, test_id, active="true") == before + 1, \
         "identical POST created a second active finding (no idempotency / dedup)"

@@ -44,7 +44,24 @@ jobs:
         env:
           SQE_CAPTURE_SCREENSHOTS: '1'
           SQE_REPORT_LABEL: remediation
-        run: npx playwright test security/access-matrix.spec.js security/controls.spec.js specs/uc5-reopen-finding.spec.js
+        run: npx playwright test security/access-matrix.spec.js security/controls.spec.js specs/uc3-close-finding.spec.js specs/uc4-false-positive.spec.js specs/uc5-reopen-finding.spec.js specs/uc6-accept-risk.spec.js
+      - name: Reverify passive ZAP on the corrected build
+        if: ${{ always() && steps.browser.outcome == 'success' }}
+        env:
+          SQE_REPORT_LABEL: release-zap
+        run: |
+          bash tests/team/security/zap/run_zap_passive.sh
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          data = json.loads(Path("tests/team/reports/security/zap-passive.json").read_text())
+          assert data.get("site"), "No site evidence in ZAP report"
+          alerts = [a for site in data["site"] for a in site.get("alerts", [])]
+          assert alerts, "No alert evidence; confirm traffic capture"
+          high = [a for a in alerts if int(a["riskcode"]) == 3]
+          print("High passive alert types:", len(high))
+          assert not high
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -65,3 +82,25 @@ jobs:
         with:
           name: release-remediation-recovery-evidence
           path: tests/team/reports/
+
+  same-build-performance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests
+      - name: Build and seed exact corrected source
+        id: app
+        run: bash tests/team/setup/start.sh
+      - name: Four measured k6 workloads
+        run: bash tests/team/perf/run_k6.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-remediation-performance-evidence
+          path: tests/team/reports/perf/

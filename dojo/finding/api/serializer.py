@@ -512,6 +512,7 @@ class FindingSerializer(serializers.ModelSerializer):
         exclude = (
             "cve",
             "inherited_tags",
+            "api_create_digest",
         )
         # The related model is superuser-only; only the SonarQube importer assigns it.
         read_only_fields = ("sonarqube_issue",)
@@ -793,6 +794,7 @@ class FindingCreateSerializer(serializers.ModelSerializer):
         exclude = (
             "cve",
             "inherited_tags",
+            "api_create_digest",
         )
         # The related model is superuser-only; only the SonarQube importer assigns it.
         read_only_fields = ("sonarqube_issue",)

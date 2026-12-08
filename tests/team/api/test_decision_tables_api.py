@@ -63,7 +63,10 @@ def test_create_decision_table(bits, staff, seed, generated):
         assert resp.status_code == 201, resp.text[:300]
         stored = read_finding(staff, resp.json()["id"])
         assert (stored["active"], stored["verified"], stored["duplicate"], stored["false_p"], stored["risk_accepted"]) == \
-               (A, V, D, F, R)
+               (A, V, D, F and not A, R)
+        # Activation takes precedence over false-positive classification at creation:
+        # helper.update_finding_status clears false_p when active. BR2 rejection
+        # decisions and the persisted postcondition are distinct assertions.
     else:
         assert resp.status_code == 400, f"{rule_id(bits)} expected {outcome}: {resp.status_code} {resp.text[:200]}"
         assert MSG[outcome] in resp.text

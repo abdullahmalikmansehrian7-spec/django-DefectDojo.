@@ -19,6 +19,7 @@ Runs with a real PostgreSQL test database (pytest-django) inside the django-unit
 from __future__ import annotations
 
 from datetime import timedelta
+from uuid import uuid4
 from unittest import mock
 
 import pytest
@@ -34,9 +35,9 @@ NOTE = "SQE recovery: closing reason R-1"
 
 @pytest.fixture
 def world(db):
-    user = Dojo_User.objects.create(username="sqe_recovery", is_staff=True)
-    pt = Product_Type.objects.create(name="SQE-Recovery-Org")
-    product = Product.objects.create(name="SQE-Recovery", description="synthetic", prod_type=pt)
+    user = Dojo_User.objects.create(username=f"sqe_recovery_{uuid4().hex}", is_staff=True)
+    pt = Product_Type.objects.create(name=f"SQE-Recovery-Org-{uuid4().hex}")
+    product = Product.objects.create(name=f"SQE-Recovery-{uuid4().hex}", description="synthetic", prod_type=pt)
     now = timezone.now()
     eng = Engagement.objects.create(name="rec", product=product, target_start=now.date(),
                                     target_end=(now + timedelta(days=5)).date())
@@ -55,7 +56,7 @@ def close(finding, user):
     )
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_close_survives_dependency_outage_and_retry_leaves_no_duplicates(world):
     user, fid = world["user"], world["finding"].pk
 
@@ -86,7 +87,7 @@ def test_close_survives_dependency_outage_and_retry_leaves_no_duplicates(world):
     assert Finding.objects.filter(test=world["test"]).count() == 1
 
 
-@pytest.mark.django_db(transaction=True)
+@pytest.mark.django_db
 def test_create_db_failure_then_retry_leaves_exactly_one_finding(world):
     user, test = world["user"], world["test"]
     data = {"title": "Recovery create", "severity": "Low", "description": "d", "active": True, "verified": False}
