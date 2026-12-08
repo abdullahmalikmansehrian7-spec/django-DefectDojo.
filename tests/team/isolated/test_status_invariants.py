@@ -1,4 +1,5 @@
-"""Isolated tests of the exact checked-out DefectDojo status invariant.
+"""
+Isolated tests of the exact checked-out DefectDojo status invariant.
 
 Only the function AST is executed; Django ValidationError is replaced with a
 minimal stand-in. This does not test Django integration or other functions.
@@ -16,12 +17,16 @@ NAME = "_validate_status_invariants"
 node = next(n for n in ast.parse(SOURCE.read_text()).body
             if isinstance(n, ast.FunctionDef) and n.name == NAME)
 
+
 class ValidationError(Exception):
     pass
 
+
 namespace = {"ValidationError": ValidationError}
-exec(compile(ast.Module(body=[node], type_ignores=[]), str(SOURCE), "exec"), namespace)
-validate = namespace[NAME]
+module_code = compile(ast.Module(body=[node], type_ignores=[]), str(SOURCE), "exec")
+function_code = next(c for c in module_code.co_consts if isinstance(c, types.CodeType) and c.co_name == NAME)
+validate = types.FunctionType(function_code, namespace)
+
 
 def expected(a, v, d, f, r, w, s):
     if d and (a or v):
@@ -34,6 +39,7 @@ def expected(a, v, d, f, r, w, s):
         return "Active findings cannot be risk accepted."
     return "OK"
 
+
 def observed(function, a, v, d, f, r, w, s):
     try:
         function(is_active=a, is_verified=v, is_duplicate=d, is_false_p=f,
@@ -42,6 +48,7 @@ def observed(function, a, v, d, f, r, w, s):
     except ValidationError as error:
         return str(error)
     return "OK"
+
 
 class StatusInvariantTests(unittest.TestCase):
     def test_mcc(self):
@@ -54,11 +61,12 @@ class StatusInvariantTests(unittest.TestCase):
         report.parent.mkdir(parents=True, exist_ok=True)
         with report.open("w", newline="") as stream:
             writer = csv.writer(stream)
-            writer.writerow(["A","V","D","F","R","W","S","expected","actual","pass"])
+            writer.writerow(["A", "V", "D", "F", "R", "W", "S", "expected", "actual", "pass"])
             writer.writerows(rows)
         for i, row in enumerate(rows):
             with self.subTest(case=i):
                 self.assertTrue(row[-1], row)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
