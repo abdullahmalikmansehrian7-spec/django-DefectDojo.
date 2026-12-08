@@ -43,8 +43,6 @@ jobs:
         with:
           fetch-depth: 0
       - name: Capture Sonar baseline or enforce recorded quality gate
-        env:
-          CI: 'false'
         run: bash tests/team/static/sonar_local.sh
       - name: Preserve Sonar reports and measured gate thresholds
         if: always()

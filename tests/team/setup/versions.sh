@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Record the exact tool versions used for a run (paste the output into the report).
 # Usage: tests/team/setup/versions.sh > tests/team/reports/tool-versions.txt
-cd "$(git rev-parse --show-toplevel)"
+cd "$(git rev-parse --show-toplevel)" || exit 1
 echo "date: $(date -Iseconds)"
 echo "host: $(uname -srm)"
 echo "baseline commit (upstream): e124099062ddb7fc91d2121071cac15875eace69 (DefectDojo 3.5.400)"

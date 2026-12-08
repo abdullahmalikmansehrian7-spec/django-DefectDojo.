@@ -100,7 +100,7 @@ def build_product(name, prod_type, sla, *, simple_ra):
 def main():
     reset_owned_objects()
 
-    settings = System_Settings.objects.get()
+    settings = System_Settings.objects.get(no_cache=True)
     settings.enable_finding_sla = True
     settings.enable_deduplication = False   # deterministic counts; dedup is out of scope
     settings.save()
