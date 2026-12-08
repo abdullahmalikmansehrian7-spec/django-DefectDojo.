@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Verify standalone artefacts; no claim about DefectDojo runtime."""
-import ast, json, subprocess, sys, tempfile, shutil, platform
+import ast, json, subprocess, sys, tempfile, shutil, platform, os
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[3]
 TEAM=ROOT/'tests/team'
@@ -10,7 +10,10 @@ lines=[]
 def note(s):
     print(s); lines.append(s)
 def run(*args):
-    p=subprocess.run(args,cwd=ROOT,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,check=True)
+    p=subprocess.run(args,cwd=ROOT,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,env={**os.environ, "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1"})
+    if p.returncode:
+        print(p.stdout, file=sys.stderr)
+        p.check_returncode()
     return p.stdout
 note('Offline checks only; Python '+platform.python_version())
 py=list(TEAM.rglob('*.py'))
@@ -37,7 +40,7 @@ assert sum(x.startswith('| MCC-') for x in mcc.splitlines())==128
 assert sum(x.startswith('| MCDC-') for x in mcc.splitlines())==10
 (OUT/'mcc_table.md').write_text(mcc)
 note('MCC oracle: 128 rows, 10 MC/DC pairs; pair assertions passed (not application tests).')
-log=run(sys.executable,'-m','pytest','-q','-p','no:cacheprovider',str(TEAM/'mutation/selftest'))
+log=run(sys.executable,'-m','pytest','-q','-c',str(TEAM/'mutation/selftest/pytest.ini'),'-p','no:cacheprovider',str(TEAM/'mutation/selftest'))
 (OUT/'toy-pytest.log').write_text(log); note(log.strip())
 log=run(sys.executable,str(TEAM/'mutation/run_custom_mutants.py'),'--config',str(TEAM/'mutation/selftest/selftest.yaml'),'--out',str(OUT/'toy-mutation'))
 (OUT/'toy-mutation.log').write_text(log); note(log.strip().splitlines()[-1])
