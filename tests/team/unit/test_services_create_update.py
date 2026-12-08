@@ -2,6 +2,8 @@
 Statement + branch coverage of the WF1/WF2 write service dojo/finding/services.py
 (create_finding, update_finding, delete_finding, process_note_added and helpers).
 
+The pure create-service body is exercised without its database transaction wrapper;
+actual rollback is verified separately in the PostgreSQL recovery tests.
 All collaborators that reach the DB, JIRA, Celery or notifications are patched, so each
 test drives one branch and asserts the observable effect (call made / not made, field
 written, exception type and message).
@@ -69,7 +71,7 @@ def test_validate_severity_rejects_other_values(severity):
 def test_create_minimal_finding_defaults_reporter_and_notifies(collaborators):
     data = {"title": "SQL Injection", "severity": "High", "description": "d", "active": True,
             "verified": False, "cvssv3_score": None, "push_to_jira": True, "test": "dropped"}
-    result = services.create_finding(test=a_test(), data=data, user=USER)
+    result = services.create_finding.__wrapped__(test=a_test(), data=data, user=USER)
 
     assert result is collaborators.new
     kwargs = collaborators.Finding.call_args.kwargs
@@ -92,7 +94,7 @@ def test_create_with_all_optional_relations(collaborators):
             "reporter": 9, "mitigated_by": 3, "found_by": [1, 2], "tags": ["sqe"]}
     with override_settings(EDITABLE_MITIGATED_DATA=True):
         superuser = SimpleNamespace(id=1, is_superuser=True)
-        services.create_finding(test=a_test(), data=data, user=superuser, push_to_jira=True,
+        services.create_finding.__wrapped__(test=a_test(), data=data, user=superuser, push_to_jira=True,
                                 vulnerability_ids=["CVE-2026-0001", "GHSA-x"], cwes=[79, 80])
 
     kwargs = collaborators.Finding.call_args.kwargs
@@ -111,14 +113,14 @@ def test_create_with_all_optional_relations(collaborators):
 
 def test_create_explicit_cwe_wins_over_cwes_list(collaborators):
     data = {"title": "t", "severity": "Low", "description": "d", "active": True, "verified": False, "cwe": 89}
-    services.create_finding(test=a_test(), data=data, user=USER, cwes=[79])
+    services.create_finding.__wrapped__(test=a_test(), data=data, user=USER, cwes=[79])
     assert collaborators.Finding.call_args.kwargs["cwe"] == 89
 
 
 def test_create_rejects_unknown_reporter(collaborators):
     collaborators.get_obj.side_effect = lambda model, pk: None
     with pytest.raises(ValidationError) as excinfo:
-        services.create_finding(test=a_test(), data={"severity": "Low", "reporter": 999}, user=USER)
+        services.create_finding.__wrapped__(test=a_test(), data={"severity": "Low", "reporter": 999}, user=USER)
     assert "user 999 does not exist" in str(excinfo.value.detail["reporter"][0])
     collaborators.Finding.assert_not_called()
 
@@ -128,22 +130,22 @@ def test_create_rejects_unknown_found_by_test_type(collaborators):
         return None if model.__name__ == "Test_Type" else SimpleNamespace(pk=pk)
     collaborators.get_obj.side_effect = lookup
     with pytest.raises(ValidationError) as excinfo:
-        services.create_finding(test=a_test(), data={"severity": "Low", "found_by": [55]}, user=USER)
+        services.create_finding.__wrapped__(test=a_test(), data={"severity": "Low", "found_by": [55]}, user=USER)
     assert "Test_Type 55 does not exist" in str(excinfo.value.detail["found_by"][0])
 
 
 @pytest.mark.br2
 def test_create_enforces_status_invariants_before_saving(collaborators):
     with pytest.raises(ValidationError):
-        services.create_finding(test=a_test(), data={"severity": "Low", "active": True, "duplicate": True}, user=USER)
+        services.create_finding.__wrapped__(test=a_test(), data={"severity": "Low", "active": True, "duplicate": True}, user=USER)
     collaborators.Finding.assert_not_called()
 
 
 @pytest.mark.br3
 def test_create_risk_accepted_requires_simple_ra_product(collaborators):
     with pytest.raises(ValidationError):
-        services.create_finding(test=a_test(simple_ra=False), data={"severity": "Low", "risk_accepted": True}, user=USER)
-    services.create_finding(test=a_test(simple_ra=True),
+        services.create_finding.__wrapped__(test=a_test(simple_ra=False), data={"severity": "Low", "risk_accepted": True}, user=USER)
+    services.create_finding.__wrapped__(test=a_test(simple_ra=True),
                             data={"severity": "Low", "risk_accepted": True, "active": False}, user=USER)
     collaborators.Finding.assert_called_once()
 
@@ -152,7 +154,7 @@ def test_create_concurrent_delete_maps_to_409(collaborators):
     collaborators.save_cwes.side_effect = DatabaseError("fk")
     with mock.patch(S + "finding_deleted_mid_write", return_value=True), \
             pytest.raises(services.FindingDeletedDuringCreateError):
-        services.create_finding(test=a_test(), data={"severity": "Low"}, user=USER)
+        services.create_finding.__wrapped__(test=a_test(), data={"severity": "Low"}, user=USER)
     assert services.FindingDeletedDuringCreateError.status_code == 409
 
 
@@ -160,7 +162,7 @@ def test_create_other_database_errors_propagate(collaborators):
     collaborators.save_cwes.side_effect = DatabaseError("disk full")
     with mock.patch(S + "finding_deleted_mid_write", return_value=False), \
             pytest.raises(DatabaseError, match="disk full"):
-        services.create_finding(test=a_test(), data={"severity": "Low"}, user=USER)
+        services.create_finding.__wrapped__(test=a_test(), data={"severity": "Low"}, user=USER)
 
 
 @pytest.mark.parametrize(("fk", "vanished", "exists", "expected"), [
