@@ -1,0 +1,97 @@
+name: SQE targeted evidence and repository archive
+on:
+  push:
+    branches: [sqe-evidence-package]
+permissions:
+  contents: read
+jobs:
+  isolated-mutmut:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare isolated copy of actual upstream function
+        run: python tests/team/isolated/prepare_mutmut.py
+      - name: Run mutation tool and preserve original results
+        working-directory: isolated-mutation-work
+        run: |
+          python -m pip install pytest==8.4.2 mutmut==3.3.1
+          python -m pytest -q | tee baseline.log
+          set +e
+          mutmut run > mutmut-run.log 2>&1
+          rc=$?
+          set -e
+          echo "$rc" > mutmut-exit.txt
+          mutmut results --all true | tee mutmut-results.txt
+          cat mutmut-run.log
+          test -s mutmut-results.txt
+          if [ "$rc" -ne 0 ]; then exit "$rc"; fi
+      - name: Upload isolated mutation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sqe-isolated-mutmut
+          path: |
+            isolated-mutation-work/*.py
+            isolated-mutation-work/setup.cfg
+            isolated-mutation-work/*.log
+            isolated-mutation-work/*.txt
+            isolated-mutation-work/mutants/
+  pinned-dependency-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Audit direct pinned Python dependencies
+        run: |
+          mkdir -p audit-evidence
+          python -m pip install pip-audit==2.9.0 packaging
+          python tests/team/security/pinned_dependencies.py > audit-evidence/pinned.txt
+          set +e
+          python -m pip_audit -r audit-evidence/pinned.txt --no-deps --disable-pip --format json --progress-spinner off > audit-evidence/pip-audit.json
+          rc=$?
+          set -e
+          echo "$rc" > audit-evidence/exit.txt
+          python -c 'import json; d=json.load(open("audit-evidence/pip-audit.json")); assert d["dependencies"]; print("Dependencies checked:",len(d["dependencies"])); print("Advisories:",sum(len(x.get("vulns",[])) for x in d["dependencies"]))' | tee audit-evidence/summary.txt
+          test "$rc" -le 1
+      - name: Upload original dependency evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sqe-pinned-dependency-audit
+          path: audit-evidence/
+  repository-archive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 30
+          persist-credentials: false
+      - name: Verify team commit history and archive working tree plus .git
+        run: |
+          set -euo pipefail
+          BASE=e124099062ddb7fc91d2121071cac15875eace69
+          git merge-base --is-ancestor "$BASE" HEAD
+          git log --oneline "$BASE"..HEAD
+          git status --short
+          git branch -f sqe-submission-snapshot HEAD
+          git log --format='%h %s' "$BASE"..HEAD > SQE_TEAM_COMMIT_HISTORY.txt
+          echo "Shallow upstream history; all team commits after the verified baseline are included. Full upstream history is available from GitHub." > SQE_ARCHIVE_HISTORY_NOTE.txt
+          zip -qry "$RUNNER_TEMP/DefectDojo_SQE_Git_Repository.zip" .
+          unzip -tq "$RUNNER_TEMP/DefectDojo_SQE_Git_Repository.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: defectdojo-sqe-git-repository
+          path: ${{ runner.temp }}/DefectDojo_SQE_Git_Repository.zip
+          compression-level: 0
