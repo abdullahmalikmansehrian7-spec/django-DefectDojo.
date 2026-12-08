@@ -315,6 +315,22 @@ class FindingViewSet(
                 context={"request": request},
             )
             if finding_close.is_valid():
+                data = finding_close.validated_data
+                note = data.get("note")
+                # An identical retry of a completed mitigation must not rewrite
+                # the timestamp or create a duplicate note.
+                if (
+                    finding.is_mitigated
+                    and not finding.active
+                    and data["is_mitigated"]
+                    and finding.false_p == data.get("false_p", False)
+                    and finding.out_of_scope == data.get("out_of_scope", False)
+                    and finding.duplicate == data.get("duplicate", False)
+                    and "mitigated" not in data
+                    and not data.get("mitigated_by")
+                    and (not note or finding.notes.filter(entry=note, note_type=data.get("note_type")).exists())
+                ):
+                    return Response(FindingCloseSerializer(finding, context={"request": request}).data)
                 # Remove the prefetched tags to avoid issues with delegating to celery
                 finding.tags._remove_prefetched_objects()
                 # Use shared helper to perform close operations

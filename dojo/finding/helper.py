@@ -1905,6 +1905,7 @@ def _save_finding_with_jira_sync(finding, *, new_note=None):
         jira_services.push(finding.finding_group)
 
 
+@transaction.atomic
 def close_finding(
     *,
     finding,

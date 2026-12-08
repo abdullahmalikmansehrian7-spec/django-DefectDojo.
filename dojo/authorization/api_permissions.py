@@ -482,9 +482,17 @@ class UserHasRiskAcceptanceRelatedObjectPermission(BaseRelatedObjectPermission):
 
 class UserHasFindingPermission(permissions.BasePermission):
     def has_permission(self, request, view):
-        return check_post_permission(
-            request, Test, "test", "add",
-        )
+        if request.method != "POST":
+            return True
+        # Validate the parent reference with the same related-field semantics as
+        # the create serializer before checking permission. Never skip authorization
+        # for malformed or absent references.
+        field = serializers.PrimaryKeyRelatedField(queryset=Test.objects.all())
+        try:
+            parent = field.run_validation(request.data.get("test"))
+        except ValidationError as exc:
+            raise ValidationError({"test": exc.detail}) from exc
+        return user_has_permission(request.user, parent, "add")
 
     def has_object_permission(self, request, view, obj):
         return check_object_permission(

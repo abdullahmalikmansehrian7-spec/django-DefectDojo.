@@ -32,7 +32,9 @@ def close(f, **overrides):
     args = dict(finding=f, user=USER, is_mitigated=True, mitigated=None, mitigated_by=None,
                 false_p=False, out_of_scope=False, duplicate=False, note_entry="fixed in 1.2", note_type=None)
     args.update(overrides)
-    helper.close_finding(**args)
+    # Exercise the pure status logic with doubles; the transaction wrapper is
+    # exercised by the database-backed recovery tests, not bypassed there.
+    helper.close_finding.__wrapped__(**args)
 
 
 @pytest.mark.br4
